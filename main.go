@@ -1,15 +1,31 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"math/rand"
+	"os"
+	"time"
+)
+
+const (
+	colorReset  = "\033[0m"
+	colorRed    = "\033[31m"
+	colorGreen  = "\033[32m"
+	colorYellow = "\033[33m"
 )
 
 type Level struct {
 	name     string
 	maxNum   int
 	attempts int
+}
+
+type GameResult struct {
+	Date     string `json:"date"`
+	Won      bool   `json:"won"`
+	Attempts int    `json:"attempts"`
 }
 
 func main() {
@@ -19,7 +35,8 @@ func main() {
 		level := setLevelGame()
 
 		programNum := rand.Intn(level.maxNum) + 1
-		engineGame(programNum, level.attempts)
+		won, usedAttempts := engineGame(programNum, level.attempts)
+		saveResult(won, usedAttempts)
 
 		fmt.Print("Хотите сыграть ещё?\nНажмите Enter (или введите любой символ) для повторной игры или введите 'q' для выхода: ")
 		var retryGame string
@@ -55,7 +72,7 @@ func setLevelGame() Level {
 	return level
 }
 
-func engineGame(programNum int, attempts int) {
+func engineGame(programNum int, attempts int) (bool, int) {
 	var history []int
 
 	for i := 1; i <= attempts; i++ {
@@ -63,13 +80,13 @@ func engineGame(programNum int, attempts int) {
 		if len(history) > 0 {
 			fmt.Println("Ваши предыдущие попытки:", history)
 		}
-		fmt.Printf("Попытка #%d - Введите число: ", i)
+		fmt.Printf("%sПопытка #%d - Введите число:%s ", colorYellow, i, colorReset)
 		userNum := readInt()
 		history = append(history, userNum)
 
 		if userNum == programNum {
-			fmt.Println("Вы угадали!\nИгра окончена!")
-			break
+			fmt.Println(colorGreen + "Вы угадали!\nИгра окончена!" + colorReset)
+			return true, i
 		} else if userNum < programNum {
 			heatingTips(programNum, userNum)
 			fmt.Println("Секретное число больше 👆")
@@ -79,9 +96,10 @@ func engineGame(programNum int, attempts int) {
 		}
 
 		if i == attempts {
-			fmt.Println("Вы проиграли!\nСекретное число было:", programNum)
+			fmt.Println(colorRed+"Вы проиграли!"+colorReset+"\nСекретное число было:", programNum)
 		}
 	}
+	return false, attempts
 }
 
 func readInt() int {
@@ -107,4 +125,25 @@ func heatingTips(program, user int) {
 	} else {
 		fmt.Println("❄️ Холодно! ❄️")
 	}
+}
+
+func loadResults() []GameResult {
+	data, err := os.ReadFile("results.json")
+	if err != nil {
+		return []GameResult{}
+	}
+	var results []GameResult
+	json.Unmarshal(data, &results)
+	return results
+}
+
+func saveResult(won bool, attempts int) {
+	results := loadResults()
+	results = append(results, GameResult{
+		Date:     time.Now().Format("2006-01-02 15:04:05"),
+		Won:      won,
+		Attempts: attempts,
+	})
+	data, _ := json.MarshalIndent(results, "", "  ")
+	os.WriteFile("results.json", data, 0644)
 }

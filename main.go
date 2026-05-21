@@ -6,21 +6,66 @@ import (
 	"math/rand"
 )
 
-func main() {
-	var programNum int
-
-	fmt.Println("Игра 'Угадай число' от 1 до 100 началась!")
-	fmt.Println("Угадайте число за 10 попыток!")
-
-	programNum = rand.Intn(100) + 1
-
-	engineGame(programNum)
+type Level struct {
+	name     string
+	maxNum   int
+	attempts int
 }
 
-func engineGame(programNum int) {
-	for i := 1; i <= 10; i++ {
+func main() {
+	fmt.Println("Игра 'Угадай число'")
+
+	for {
+		level := setLevelGame()
+
+		programNum := rand.Intn(level.maxNum) + 1
+		engineGame(programNum, level.attempts)
+
+		fmt.Print("Хотите сыграть ещё?\nНажмите Enter (или введите любой символ) для повторной игры или введите 'q' для выхода: ")
+		var retryGame string
+		fmt.Scanln(&retryGame)
+
+		if retryGame == "q" {
+			break
+		}
+	}
+}
+
+func setLevelGame() Level {
+	var levelNumStr string
+
+	levels := map[string]Level{
+		"1": {"Easy", 50, 15},
+		"2": {"Medium", 100, 10},
+		"3": {"Hard", 200, 5},
+	}
+
+	fmt.Println("Выберите уровень сложности (1-3):\n1. Easy: 1–50, 15 попыток\n2. Medium: 1–100, 10 попыток\n3. Hard: 1–200, 5 попыток")
+	fmt.Scanln(&levelNumStr)
+
+	level, ok := levels[levelNumStr]
+
+	if !ok {
+		fmt.Println("Неверный выбор, установлен Medium")
+		level = levels["2"]
+	}
+
+	fmt.Println("Выбран уровень", level.name)
+
+	return level
+}
+
+func engineGame(programNum int, attempts int) {
+	var history []int
+
+	for i := 1; i <= attempts; i++ {
+
+		if len(history) > 0 {
+			fmt.Println("Ваши предыдущие попытки:", history)
+		}
 		fmt.Printf("Попытка #%d - Введите число: ", i)
 		userNum := readInt()
+		history = append(history, userNum)
 
 		if userNum == programNum {
 			fmt.Println("Вы угадали!\nИгра окончена!")
@@ -33,7 +78,7 @@ func engineGame(programNum int) {
 			fmt.Println("Секретное число меньше 👇")
 		}
 
-		if i == 10 {
+		if i == attempts {
 			fmt.Println("Вы проиграли!\nСекретное число было:", programNum)
 		}
 	}
@@ -41,11 +86,11 @@ func engineGame(programNum int) {
 
 func readInt() int {
 	var userNum int
-	_, err := fmt.Scan(&userNum)
+	_, err := fmt.Scanln(&userNum)
 	if err != nil {
 		var trash string
-		fmt.Scan(&trash)
-		fmt.Print("Ошибка: введите целое число: ")
+		fmt.Scanln(&trash)
+		fmt.Print("Ошибка! Введите целое число: ")
 		return readInt()
 	}
 	return userNum
